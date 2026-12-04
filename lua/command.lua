@@ -32,6 +32,8 @@ end
 local function unity_command(command, on_success)
   if not has_unity_cli() then return end
   table.insert(command, 1, 'unity')
+  table.insert(command, '--format')
+  table.insert(command, 'json')
   local cmdmsg = table.concat(command, ' ')
   vim.notify('wait for : ' .. cmdmsg)
   vim.system(command, { text = true }, function(obj)
@@ -50,14 +52,12 @@ end
 local function unity_command_project(command, on_success)
   table.insert(command, '--project-path')
   table.insert(command, current_dir())
-  table.insert(command, '--format')
-  table.insert(command, 'json')
   unity_command(command, on_success)
 end
 
 local function unity_command_playmode(mode, on_success)
   unity_command(
-    { 'cmd', 'editor.playmode', mode, '--project-path', current_dir() },
+    { 'command', 'editor.playmode', mode, '--project-path', current_dir() },
     on_success)
 end
 
@@ -81,7 +81,7 @@ local function unity_recompile()
       table.insert(list, {
         filename = vim.fs.normalize(vim.fs.joinpath(cur, log.file)),
         lnum = tonumber(log.line) or 1,
-        col = tonumber(log.colmun) or 1,
+        col = tonumber(log.column) or 1,
         text = log.message,
         type = type
       })
