@@ -13,9 +13,10 @@ local function current_dir()
   return vim.fs.root(vim.api.nvim_buf_get_name(0), { 'ProjectSettings', 'Assets' })
 end
 
-local function parse(obj)
+local function parse(obj, ignore_codes)
   local ok, result = pcall(vim.json.decode, obj.stdout)
-  if obj.code == 6 or obj.code == 0 then
+  local is_ignored = ignore_codes and vim.tbl_contains(ignore_codes, obj.code)
+  if obj.code == 0 or is_ignored then
     if ok then return result end
     return {}
   end
@@ -29,8 +30,9 @@ local function parse(obj)
   return nil
 end
 
-local function unity_command(command, on_success)
+local function unity_command(command, on_success, opts)
   if not has_unity_cli() then return end
+  opts = opts or {}
   table.insert(command, 1, 'unity')
   table.insert(command, '--format')
   table.insert(command, 'json')
@@ -38,7 +40,7 @@ local function unity_command(command, on_success)
   vim.notify('wait for : ' .. cmdmsg)
   vim.system(command, { text = true }, function(obj)
     vim.schedule(function()
-      local result = parse(obj)
+      local result = parse(obj, opts.ignore_codes)
       if not result then return end
       if on_success then on_success(result) end
       vim.notify('done : ' .. cmdmsg)
@@ -49,10 +51,10 @@ local function unity_command_editor(mode, on_success)
   unity_command({ mode, current_dir() }, on_success)
 end
 
-local function unity_command_project(command, on_success)
+local function unity_command_project(command, on_success, opts)
   table.insert(command, '--project-path')
   table.insert(command, current_dir())
-  unity_command(command, on_success)
+  unity_command(command, on_success, opts)
 end
 
 local function unity_command_playmode(mode, on_success)
@@ -102,7 +104,7 @@ local function unity_recompile()
       vim.fn.setqflist(list, 'r')
       vim.cmd('copen')
     end
-  end)
+  end, { ignore_codes = { 6 } })
 end
 local function unity_pause() unity_command_playmode('pause') end
 local function unity_open() unity_command_editor('open') end
